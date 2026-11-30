@@ -29,6 +29,11 @@ export default function DetalheServicoPage() {
   const [servico, setServico] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [logado, setLogado] = useState(false);
+
+  useEffect(() => {
+    setLogado(Boolean(localStorage.getItem('token')));
+  }, []);
 
   useEffect(() => {
     async function buscarServico() {
@@ -126,11 +131,16 @@ export default function DetalheServicoPage() {
       </p>
 
       <div>
-        <Link href="/">← Voltar</Link>{' '}
-        <Link href={`/servicos/${servico.id}/editar`}>Editar</Link>{' '}
-        <button type="button" onClick={handleExcluir}>
-          Excluir
-        </button>
+        <Link href="/">← Voltar</Link>
+        {logado && (
+          <>
+            {' '}
+            <Link href={`/servicos/${servico.id}/editar`}>Editar</Link>{' '}
+            <button type="button" onClick={handleExcluir}>
+              Excluir
+            </button>
+          </>
+        )}
       </div>
     </article>
   );

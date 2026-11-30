@@ -10,6 +10,11 @@ export default function CategoriasPage() {
   const [carregando, setCarregando] = useState(true);
   const [nome, setNome] = useState('');
   const [aviso, setAviso] = useState(null);
+  const [logado, setLogado] = useState(false);
+
+  useEffect(() => {
+    setLogado(Boolean(localStorage.getItem('token')));
+  }, []);
 
   useEffect(() => {
     async function carregarCategorias() {
@@ -78,21 +83,23 @@ export default function CategoriasPage() {
 
       {aviso && <Mensagem texto={aviso.texto} tipo={aviso.tipo} />}
 
-      <form onSubmit={handleAdicionar} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
-        <input
-          type="text"
-          value={nome}
-          onChange={(e) => setNome(e.target.value)}
-          placeholder="Nova categoria (ex: Hidratação)"
-          style={{ flex: 1, padding: '0.6rem', borderRadius: '6px', border: '1px solid #d1d5db' }}
-        />
-        <button
-          type="submit"
-          style={{ padding: '0.6rem 1rem', backgroundColor: '#d97706', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
-        >
-          Adicionar
-        </button>
-      </form>
+      {logado && (
+        <form onSubmit={handleAdicionar} style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem' }}>
+          <input
+            type="text"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="Nova categoria (ex: Hidratação)"
+            style={{ flex: 1, padding: '0.6rem', borderRadius: '6px', border: '1px solid #d1d5db' }}
+          />
+          <button
+            type="submit"
+            style={{ padding: '0.6rem 1rem', backgroundColor: '#d97706', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: '600', cursor: 'pointer' }}
+          >
+            Adicionar
+          </button>
+        </form>
+      )}
 
       {carregando ? (
         <p style={{ color: '#4b5563' }}>Carregando categorias...</p>
