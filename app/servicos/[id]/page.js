@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Mensagem from '@/components/Mensagem/Mensagem';
@@ -22,7 +22,7 @@ function formatarPreco(valor) {
   });
 }
 
-export default function DetalheServicoPage() {
+function DetalheServicoConteudo() {
   const { id } = useParams();
   const router = useRouter();
 
@@ -143,5 +143,13 @@ export default function DetalheServicoPage() {
         )}
       </div>
     </article>
+  );
+}
+
+export default function DetalheServicoPage() {
+  return (
+    <Suspense fallback={<p style={{ color: '#4b5563' }}>Carregando detalhes...</p>}>
+      <DetalheServicoConteudo />
+    </Suspense>
   );
 }
