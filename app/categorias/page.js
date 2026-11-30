@@ -1,31 +1,74 @@
 'use client';
 
-import { useState } from 'react';
-import { categoriasExemplo } from '@/dados/exemplo';
+import { useState, useEffect } from 'react';
 import Mensagem from '@/components/Mensagem/Mensagem';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
 export default function CategoriasPage() {
-  const [categorias, setCategorias] = useState(categoriasExemplo);
+  const [categorias, setCategorias] = useState([]);
+  const [carregando, setCarregando] = useState(true);
   const [nome, setNome] = useState('');
   const [aviso, setAviso] = useState(null);
 
-  function handleAdicionar(e) {
+  useEffect(() => {
+    async function carregarCategorias() {
+      try {
+        setCarregando(true);
+        const resposta = await fetch(`${API_URL}/categorias`);
+        if (!resposta.ok) throw new Error('Não foi possível carregar as categorias.');
+        const dados = await resposta.json();
+        setCategorias(dados);
+      } catch (e) {
+        setAviso({ texto: e.message, tipo: 'erro' });
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarCategorias();
+  }, []);
+
+  async function handleAdicionar(e) {
     e.preventDefault();
+    setAviso(null);
+
     if (!nome.trim()) {
       setAviso({ texto: 'Informe o nome da categoria.', tipo: 'erro' });
       return;
     }
 
-    const nova = { id: Date.now(), nome: nome.trim() };
-    setCategorias([...categorias, nova]);
-    setNome('');
-    setAviso({ texto: 'Categoria adicionada!', tipo: 'sucesso' });
-  }
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setAviso({ texto: 'Faça login para cadastrar uma nova categoria.', tipo: 'erro' });
+      return;
+    }
 
-  function handleExcluir(categoria) {
-    if (window.confirm(`Deseja excluir a categoria "${categoria.nome}"?`)) {
-      setCategorias(categorias.filter((item) => item.id !== categoria.id));
-      setAviso({ texto: 'Categoria removida.', tipo: 'sucesso' });
+    try {
+      const resposta = await fetch(`${API_URL}/categorias`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome: nome.trim() }),
+      });
+
+      const corpo = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        setAviso({
+          texto: corpo.erro || 'Erro ao cadastrar categoria.',
+          tipo: 'erro',
+        });
+        return;
+      }
+
+      setCategorias([...categorias, corpo]);
+      setNome('');
+      setAviso({ texto: 'Categoria adicionada com sucesso!', tipo: 'sucesso' });
+    } catch {
+      setAviso({ texto: 'Erro de conexão com o servidor.', tipo: 'erro' });
     }
   }
 
@@ -51,23 +94,22 @@ export default function CategoriasPage() {
         </button>
       </form>
 
-      <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        {categorias.map((cat) => (
-          <li
-            key={cat.id}
-            style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', backgroundColor: '#fff', borderRadius: '6px', border: '1px solid #e5e7eb' }}
-          >
-            <span>{cat.nome}</span>
-            <button
-              type="button"
-              onClick={() => handleExcluir(cat)}
-              style={{ backgroundColor: '#dc2626', color: '#fff', border: 'none', padding: '0.35rem 0.75rem', borderRadius: '4px', cursor: 'pointer' }}
+      {carregando ? (
+        <p style={{ color: '#4b5563' }}>Carregando categorias...</p>
+      ) : categorias.length === 0 ? (
+        <p style={{ color: '#4b5563' }}>Nenhuma categoria cadastrada.</p>
+      ) : (
+        <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          {categorias.map((cat) => (
+            <li
+              key={cat.id}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', backgroundColor: '#fff', borderRadius: '6px', border: '1px solid #e5e7eb' }}
             >
-              Excluir
-            </button>
-          </li>
-        ))}
-      </ul>
+              <span>{cat.nome}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

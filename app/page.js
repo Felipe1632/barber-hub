@@ -1,19 +1,58 @@
 'use client';
 
-import { useState } from 'react';
-import { categoriasExemplo, servicosExemplo } from '@/dados/exemplo';
+import { useState, useEffect } from 'react';
 import Filtro from '@/components/Filtro/Filtro';
 import ListaServicos from '@/components/ListaServicos/ListaServicos';
+import Mensagem from '@/components/Mensagem/Mensagem';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export default function HomePage() {
+  const [categorias, setCategorias] = useState([]);
+  const [servicos, setServicos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+
   const [categoriaSelecionada, setCategoriaSelecionada] = useState('todas');
   const [ordenacao, setOrdenacao] = useState('padrao');
+
+  useEffect(() => {
+    async function carregarDados() {
+      try {
+        setCarregando(true);
+        setErro('');
+
+        const [resCat, resServ] = await Promise.all([
+          fetch(`${API_URL}/categorias`),
+          fetch(`${API_URL}/servicos`),
+        ]);
+
+        if (!resCat.ok || !resServ.ok) {
+          throw new Error('Não foi possível carregar os dados do catálogo.');
+        }
+
+        const [dadosCat, dadosServ] = await Promise.all([
+          resCat.json(),
+          resServ.json(),
+        ]);
+
+        setCategorias(dadosCat);
+        setServicos(dadosServ);
+      } catch (e) {
+        setErro(e.message || 'Erro ao conectar com o servidor.');
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarDados();
+  }, []);
 
   // 1. Filtra pela categoria escolhida
   const servicosFiltrados =
     categoriaSelecionada === 'todas'
-      ? servicosExemplo
-      : servicosExemplo.filter(
+      ? servicos
+      : servicos.filter(
           (s) => s.categoriaId === Number(categoriaSelecionada)
         );
 
@@ -35,15 +74,23 @@ export default function HomePage() {
         Escolha uma categoria ou ordene por preço e duração.
       </p>
 
-      <Filtro
-        categorias={categoriasExemplo}
-        categoriaSelecionada={categoriaSelecionada}
-        onSelecionarCategoria={setCategoriaSelecionada}
-        ordenacao={ordenacao}
-        onMudarOrdenacao={setOrdenacao}
-      />
+      {erro && <Mensagem tipo="erro" texto={erro} />}
 
-      <ListaServicos servicos={servicosOrdenados} />
+      {carregando ? (
+        <p style={{ color: '#4b5563' }}>Carregando catálogo...</p>
+      ) : (
+        <>
+          <Filtro
+            categorias={categorias}
+            categoriaSelecionada={categoriaSelecionada}
+            onSelecionarCategoria={setCategoriaSelecionada}
+            ordenacao={ordenacao}
+            onMudarOrdenacao={setOrdenacao}
+          />
+
+          <ListaServicos servicos={servicosOrdenados} />
+        </>
+      )}
     </div>
   );
 }

@@ -1,9 +1,11 @@
 'use client';
 
-import { servicosExemplo } from '@/dados/exemplo';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Mensagem from '@/components/Mensagem/Mensagem';
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 function formatarDuracao(minutos) {
   const horas = Math.floor(minutos / 60);
@@ -24,33 +26,95 @@ export default function DetalheServicoPage() {
   const { id } = useParams();
   const router = useRouter();
 
-  const servico = servicosExemplo.find((item) => item.id === Number(id));
+  const [servico, setServico] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
 
-  if (!servico) {
+  useEffect(() => {
+    async function buscarServico() {
+      try {
+        setCarregando(true);
+        setErro('');
+
+        const resposta = await fetch(`${API_URL}/servicos/${id}`);
+
+        if (resposta.status === 404) {
+          setErro('Serviço não encontrado.');
+          return;
+        }
+
+        if (!resposta.ok) {
+          throw new Error('Erro ao carregar os detalhes do serviço.');
+        }
+
+        const dados = await resposta.json();
+        setServico(dados);
+      } catch (e) {
+        setErro(e.message || 'Erro ao conectar com o servidor.');
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    if (id) buscarServico();
+  }, [id]);
+
+  async function handleExcluir() {
+    if (!window.confirm(`Deseja excluir "${servico.nome}"?`)) return;
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setErro('Você precisa estar logado para excluir um serviço.');
+      return;
+    }
+
+    try {
+      const resposta = await fetch(`${API_URL}/servicos/${servico.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (resposta.status === 401) {
+        setErro('Sessão expirada. Faça login novamente.');
+        return;
+      }
+
+      if (!resposta.ok) {
+        const corpo = await resposta.json().catch(() => ({}));
+        setErro(corpo.erro || 'Não foi possível excluir o serviço.');
+        return;
+      }
+
+      router.push('/');
+    } catch {
+      setErro('Erro ao conectar com o servidor para excluir.');
+    }
+  }
+
+  if (carregando) {
+    return <p style={{ color: '#4b5563' }}>Carregando detalhes...</p>;
+  }
+
+  if (erro || !servico) {
     return (
       <div>
-        <Mensagem texto="Serviço não encontrado." tipo="erro" />
+        <Mensagem texto={erro || 'Serviço não encontrado.'} tipo="erro" />
         <Link href="/">← Voltar para a lista</Link>
       </div>
     );
   }
 
-  function handleExcluir() {
-    if (window.confirm(`Deseja excluir "${servico.nome}"?`)) {
-      alert('Excluído');
-      router.push('/');
-    }
-  }
-
   return (
     <article>
-  {servico.imagemUrl && (
-  <img
-    src={servico.imagemUrl}
-    alt={servico.nome}
-    style={{ width: '100%', maxWidth: '500px', height: 'auto' }}
-  />
-)}
+      {servico.imagemUrl && (
+        <img
+          src={servico.imagemUrl}
+          alt={servico.nome}
+          style={{ width: '100%', maxWidth: '500px', height: 'auto' }}
+        />
+      )}
 
       <p>{servico.categoria?.nome}</p>
       <h1>{servico.nome}</h1>
