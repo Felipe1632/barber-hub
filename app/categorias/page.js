@@ -9,11 +9,18 @@ export default function CategoriasPage() {
   const [categorias, setCategorias] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [nome, setNome] = useState('');
+  const [editandoId, setEditandoId] = useState(null);
+  const [nomeEditado, setNomeEditado] = useState('');
   const [aviso, setAviso] = useState(null);
   const [logado, setLogado] = useState(false);
 
   useEffect(() => {
-    setLogado(Boolean(localStorage.getItem('token')));
+    function verificarLogin() {
+      setLogado(Boolean(localStorage.getItem('token')));
+    }
+    verificarLogin();
+    window.addEventListener('auth-change', verificarLogin);
+    return () => window.removeEventListener('auth-change', verificarLogin);
   }, []);
 
   useEffect(() => {
@@ -62,16 +69,79 @@ export default function CategoriasPage() {
       const corpo = await resposta.json().catch(() => ({}));
 
       if (!resposta.ok) {
-        setAviso({
-          texto: corpo.erro || 'Erro ao cadastrar categoria.',
-          tipo: 'erro',
-        });
+        setAviso({ texto: corpo.erro || 'Erro ao cadastrar categoria.', tipo: 'erro' });
         return;
       }
 
       setCategorias([...categorias, corpo]);
       setNome('');
       setAviso({ texto: 'Categoria adicionada com sucesso!', tipo: 'sucesso' });
+    } catch {
+      setAviso({ texto: 'Erro de conexão com o servidor.', tipo: 'erro' });
+    }
+  }
+
+  function iniciarEdicao(cat) {
+    setAviso(null);
+    setEditandoId(cat.id);
+    setNomeEditado(cat.nome);
+  }
+
+  async function handleSalvarEdicao(id) {
+    setAviso(null);
+
+    if (!nomeEditado.trim()) {
+      setAviso({ texto: 'O nome da categoria não pode ficar vazio.', tipo: 'erro' });
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    try {
+      const resposta = await fetch(`${API_URL}/categorias/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ nome: nomeEditado.trim() }),
+      });
+
+      const corpo = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        setAviso({ texto: corpo.erro || 'Erro ao atualizar categoria.', tipo: 'erro' });
+        return;
+      }
+
+      setCategorias(categorias.map((c) => (c.id === id ? corpo : c)));
+      setEditandoId(null);
+      setAviso({ texto: 'Categoria atualizada com sucesso!', tipo: 'sucesso' });
+    } catch {
+      setAviso({ texto: 'Erro de conexão com o servidor.', tipo: 'erro' });
+    }
+  }
+
+  async function handleExcluir(cat) {
+    if (!window.confirm(`Deseja excluir a categoria "${cat.nome}"?`)) return;
+    setAviso(null);
+
+    const token = localStorage.getItem('token');
+    try {
+      const resposta = await fetch(`${API_URL}/categorias/${cat.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!resposta.ok) {
+        const corpo = await resposta.json().catch(() => ({}));
+        setAviso({ texto: corpo.erro || 'Erro ao excluir categoria.', tipo: 'erro' });
+        return;
+      }
+
+      setCategorias(categorias.filter((c) => c.id !== cat.id));
+      setAviso({ texto: 'Categoria excluída com sucesso!', tipo: 'sucesso' });
     } catch {
       setAviso({ texto: 'Erro de conexão com o servidor.', tipo: 'erro' });
     }
@@ -110,9 +180,54 @@ export default function CategoriasPage() {
           {categorias.map((cat) => (
             <li
               key={cat.id}
-              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1rem', backgroundColor: '#fff', borderRadius: '6px', border: '1px solid #e5e7eb' }}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1rem', backgroundColor: '#fff', borderRadius: '6px', border: '1px solid #e5e7eb' }}
             >
-              <span>{cat.nome}</span>
+              {editandoId === cat.id ? (
+                <>
+                  <input
+                    type="text"
+                    value={nomeEditado}
+                    onChange={(e) => setNomeEditado(e.target.value)}
+                    style={{ flex: 1, padding: '0.4rem', borderRadius: '4px', border: '1px solid #d1d5db' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleSalvarEdicao(cat.id)}
+                    style={{ padding: '0.4rem 0.75rem', backgroundColor: '#16a34a', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                  >
+                    Salvar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditandoId(null)}
+                    style={{ padding: '0.4rem 0.75rem', backgroundColor: '#6b7280', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                  >
+                    Cancelar
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span>{cat.nome}</span>
+                  {logado && (
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => iniciarEdicao(cat)}
+                        style={{ padding: '0.35rem 0.7rem', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExcluir(cat)}
+                        style={{ padding: '0.35rem 0.7rem', backgroundColor: '#dc2626', color: '#fff', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
+                      >
+                        Excluir
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
             </li>
           ))}
         </ul>
