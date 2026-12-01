@@ -4,6 +4,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Mensagem from '@/components/Mensagem/Mensagem';
+import styles from './page.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -99,56 +100,104 @@ function DetalheServicoConteudo() {
   }
 
   if (carregando) {
-    return <p style={{ color: '#4b5563' }}>Carregando detalhes...</p>;
+    return (
+      <main className={styles.container}>
+        <p className={styles.carregando}>Carregando detalhes...</p>
+      </main>
+    );
   }
 
   if (erro || !servico) {
     return (
-      <div>
+      <main className={styles.container}>
         <Mensagem texto={erro || 'Serviço não encontrado.'} tipo="erro" />
-        <Link href="/">← Voltar para a lista</Link>
-      </div>
+        <div style={{ marginTop: '16px' }}>
+          <Link href="/" className={styles.btnVoltar}>
+            ← Voltar para a lista
+          </Link>
+        </div>
+      </main>
     );
   }
 
   return (
-    <article>
-      {servico.imagemUrl && (
-        <img
-          src={servico.imagemUrl}
-          alt={servico.nome}
-          style={{ width: '100%', maxWidth: '500px', height: 'auto' }}
-        />
-      )}
-
-      <p>{servico.categoria?.nome}</p>
-      <h1>{servico.nome}</h1>
-      <p>{servico.descricao}</p>
-
-      <p>
-        <strong>Duração:</strong> {formatarDuracao(servico.duracaoMin)} |{' '}
-        <strong>Preço:</strong> {formatarPreco(servico.preco)}
-      </p>
-
-      <div>
-        <Link href="/">← Voltar</Link>
-        {logado && (
-          <>
-            {' '}
-            <Link href={`/servicos/${servico.id}/editar`}>Editar</Link>{' '}
-            <button type="button" onClick={handleExcluir}>
-              Excluir
-            </button>
-          </>
+    <main className={styles.container}>
+      <article className={styles.card}>
+        {servico.imagemUrl && (
+          <div className={styles.imagemWrapper}>
+            <img
+              src={servico.imagemUrl}
+              alt={servico.nome}
+              className={styles.imagem}
+            />
+          </div>
         )}
-      </div>
-    </article>
+
+        <div className={styles.conteudo}>
+          <span className={styles.categoria}>
+            {servico.categoria?.nome || 'Serviço'}
+          </span>
+
+          <h1 className={styles.titulo}>{servico.nome}</h1>
+
+          {servico.descricao && (
+            <p className={styles.descricao}>{servico.descricao}</p>
+          )}
+
+          <div className={styles.infoBox}>
+            <div className={styles.infoItem}>
+              <span className={styles.infoLabel}>Duração</span>
+              <span className={styles.infoValor}>
+                {formatarDuracao(servico.duracaoMin)}
+              </span>
+            </div>
+
+            <div className={styles.infoItem}>
+              <span className={styles.infoLabel}>Preço</span>
+              <span className={`${styles.infoValor} ${styles.preco}`}>
+                {formatarPreco(servico.preco)}
+              </span>
+            </div>
+          </div>
+
+          <div className={styles.acoes}>
+            <Link href="/" className={styles.btnVoltar}>
+              ← Voltar
+            </Link>
+
+            {logado && (
+              <div className={styles.acoesAdmin}>
+                <Link
+                  href={`/servicos/${servico.id}/editar`}
+                  className={styles.btnEditar}
+                >
+                  Editar
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleExcluir}
+                  className={styles.btnExcluir}
+                >
+                  Excluir
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </article>
+    </main>
   );
 }
 
 export default function DetalheServicoPage() {
   return (
-    <Suspense fallback={<p style={{ color: '#4b5563' }}>Carregando detalhes...</p>}>
+    <Suspense
+      fallback={
+        <main className={styles.container}>
+          <p className={styles.carregando}>Carregando detalhes...</p>
+        </main>
+      }
+    >
       <DetalheServicoConteudo />
     </Suspense>
   );
