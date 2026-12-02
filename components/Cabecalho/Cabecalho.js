@@ -33,6 +33,8 @@ export default function Cabecalho() {
     router.push('/');
   }
 
+  const isBarbeiro = usuario?.perfil === 'BARBEIRO';
+
   return (
     <header className={styles.header}>
       <div className={styles.container}>
@@ -44,34 +46,44 @@ export default function Cabecalho() {
           <Link href="/" className={styles.link}>
             Serviços
           </Link>
-          <Link href="/categorias" className={styles.link}>
-            Categorias
-          </Link>
 
-          {usuario ? (
+          {usuario && (
+            <Link href="/agendamentos" className={styles.link}>
+              {isBarbeiro ? 'Agenda' : 'Meus Agendamentos'}
+            </Link>
+          )}
+
+          {isBarbeiro && (
             <>
+              <Link href="/categorias" className={styles.link}>
+                Categorias
+              </Link>
               <Link href="/servicos/novo" className={styles.link}>
                 Novo Serviço
               </Link>
-              <span className={styles.link}>
-                Olá, {usuario.nome} ·{' '}
-                <button
-                  type="button"
-                  onClick={handleSair}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'inherit',
-                    font: 'inherit',
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                    padding: 0,
-                  }}
-                >
-                  Sair
-                </button>
-              </span>
             </>
+          )}
+
+          {usuario ? (
+            <span className={styles.link}>
+              Olá, {usuario.nome}
+              {isBarbeiro ? ' (Barbeiro)' : ''} ·{' '}
+              <button
+                type="button"
+                onClick={handleSair}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'inherit',
+                  font: 'inherit',
+                  cursor: 'pointer',
+                  textDecoration: 'underline',
+                  padding: 0,
+                }}
+              >
+                Sair
+              </button>
+            </span>
           ) : (
             <Link href="/login" className={styles.link}>
               Entrar

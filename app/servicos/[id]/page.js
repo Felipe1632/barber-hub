@@ -8,6 +8,13 @@ import styles from './page.module.css';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+const HORARIOS_DISPONIVEIS = [
+  '08:00', '08:30', '09:00', '09:30', '10:00', '10:30',
+  '11:00', '11:30', '13:00', '13:30', '14:00', '14:30',
+  '15:00', '15:30', '16:00', '16:30', '17:00', '17:30',
+  '18:00', '18:30', '19:00',
+];
+
 function formatarDuracao(minutos) {
   const horas = Math.floor(minutos / 60);
   const mins = minutos % 60;
@@ -30,10 +37,18 @@ function DetalheServicoConteudo() {
   const [servico, setServico] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
-  const [logado, setLogado] = useState(false);
+  const [usuario, setUsuario] = useState(null);
+
+  // Estados do formulário de agendamento
+  const [data, setData] = useState('');
+  const [hora, setHora] = useState('09:00');
+  const [observacao, setObservacao] = useState('');
+  const [agendando, setAgendando] = useState(false);
+  const [erroAgendamento, setErroAgendamento] = useState('');
 
   useEffect(() => {
-    setLogado(Boolean(localStorage.getItem('token')));
+    const dados = localStorage.getItem('usuario');
+    setUsuario(dados ? JSON.parse(dados) : null);
   }, []);
 
   useEffect(() => {
@@ -99,6 +114,56 @@ function DetalheServicoConteudo() {
     }
   }
 
+  async function handleAgendar(e) {
+    e.preventDefault();
+    setErroAgendamento('');
+
+    if (!data || !hora) {
+      setErroAgendamento('Selecione a data e o horário desejados.');
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    try {
+      setAgendando(true);
+      const dataHoraISO = new Date(`${data}T${hora}:00`).toISOString();
+
+      const resposta = await fetch(`${API_URL}/agendamentos`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          servicoId: servico.id,
+          dataHora: dataHoraISO,
+          observacao,
+        }),
+      });
+
+      const corpo = await resposta.json().catch(() => ({}));
+
+      if (!resposta.ok) {
+        setErroAgendamento(corpo.erro || 'Não foi possível concluir o agendamento.');
+        return;
+      }
+
+      router.push('/agendamentos?agendado=1');
+    } catch {
+      setErroAgendamento('Erro ao conectar com o servidor.');
+    } finally {
+      setAgendando(false);
+    }
+  }
+
+  const hoje = new Date().toISOString().split('T')[0];
+  const isBarbeiro = usuario?.perfil === 'BARBEIRO';
+
   if (carregando) {
     return (
       <main className={styles.container}>
@@ -160,12 +225,88 @@ function DetalheServicoConteudo() {
             </div>
           </div>
 
+          {/* Bloco de Agendamento */}
+          <div className={styles.agendamentoBox}>
+            <h2 className={styles.agendamentoTitulo}>Agendar este serviço</h2>
+
+            {!usuario ? (
+              <p className={styles.agendamentoAviso}>
+                Para reservar seu horário,{' '}
+                <Link href="/login" className={styles.linkLogin}>
+                  faça login
+                </Link>{' '}
+                ou{' '}
+                <Link href="/cadastro" className={styles.linkLogin}>
+                  crie sua conta
+                </Link>
+                .
+              </p>
+            ) : (
+              <form onSubmit={handleAgendar} className={styles.formAgendamento}>
+                {erroAgendamento && (
+                  <Mensagem texto={erroAgendamento} tipo="erro" />
+                )}
+
+                <div className={styles.camposLinha}>
+                  <div className={styles.campoGrupo}>
+                    <label htmlFor="data">Data *</label>
+                    <input
+                      id="data"
+                      type="date"
+                      min={hoje}
+                      value={data}
+                      onChange={(e) => setData(e.target.value)}
+                      className={styles.input}
+                      required
+                    />
+                  </div>
+
+                  <div className={styles.campoGrupo}>
+                    <label htmlFor="hora">Horário *</label>
+                    <select
+                      id="hora"
+                      value={hora}
+                      onChange={(e) => setHora(e.target.value)}
+                      className={styles.input}
+                    >
+                      {HORARIOS_DISPONIVEIS.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className={styles.campoGrupo}>
+                  <label htmlFor="observacao">Observação (opcional)</label>
+                  <input
+                    id="observacao"
+                    type="text"
+                    placeholder="Ex: Degradê na zero, aparar barba..."
+                    value={observacao}
+                    onChange={(e) => setObservacao(e.target.value)}
+                    className={styles.input}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={agendando}
+                  className={styles.btnAgendar}
+                >
+                  {agendando ? 'Agendando...' : 'Confirmar Agendamento'}
+                </button>
+              </form>
+            )}
+          </div>
+
           <div className={styles.acoes}>
             <Link href="/" className={styles.btnVoltar}>
               ← Voltar
             </Link>
 
-            {logado && (
+            {isBarbeiro && (
               <div className={styles.acoesAdmin}>
                 <Link
                   href={`/servicos/${servico.id}/editar`}
