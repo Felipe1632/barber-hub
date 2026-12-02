@@ -35,11 +35,13 @@ function DetalheServicoConteudo() {
   const router = useRouter();
 
   const [servico, setServico] = useState(null);
+  const [barbeiros, setBarbeiros] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [usuario, setUsuario] = useState(null);
 
   // Estados do formulário de agendamento
+  const [barbeiroId, setBarbeiroId] = useState('');
   const [data, setData] = useState('');
   const [hora, setHora] = useState('09:00');
   const [observacao, setObservacao] = useState('');
@@ -52,24 +54,35 @@ function DetalheServicoConteudo() {
   }, []);
 
   useEffect(() => {
-    async function buscarServico() {
+    async function carregarDados() {
       try {
         setCarregando(true);
         setErro('');
 
-        const resposta = await fetch(`${API_URL}/servicos/${id}`);
+        const [resServico, resBarbeiros] = await Promise.all([
+          fetch(`${API_URL}/servicos/${id}`),
+          fetch(`${API_URL}/usuarios/barbeiros`),
+        ]);
 
-        if (resposta.status === 404) {
+        if (resServico.status === 404) {
           setErro('Serviço não encontrado.');
           return;
         }
 
-        if (!resposta.ok) {
+        if (!resServico.ok) {
           throw new Error('Erro ao carregar os detalhes do serviço.');
         }
 
-        const dados = await resposta.json();
-        setServico(dados);
+        const dadosServico = await resServico.json();
+        setServico(dadosServico);
+
+        if (resBarbeiros.ok) {
+          const listaBarbeiros = await resBarbeiros.json();
+          setBarbeiros(listaBarbeiros);
+          if (listaBarbeiros.length > 0) {
+            setBarbeiroId(String(listaBarbeiros[0].id));
+          }
+        }
       } catch (e) {
         setErro(e.message || 'Erro ao conectar com o servidor.');
       } finally {
@@ -77,7 +90,7 @@ function DetalheServicoConteudo() {
       }
     }
 
-    if (id) buscarServico();
+    if (id) carregarDados();
   }, [id]);
 
   async function handleExcluir() {
@@ -92,9 +105,7 @@ function DetalheServicoConteudo() {
     try {
       const resposta = await fetch(`${API_URL}/servicos/${servico.id}`, {
         method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
       if (resposta.status === 401) {
@@ -117,6 +128,11 @@ function DetalheServicoConteudo() {
   async function handleAgendar(e) {
     e.preventDefault();
     setErroAgendamento('');
+
+    if (!barbeiroId) {
+      setErroAgendamento('Selecione um barbeiro.');
+      return;
+    }
 
     if (!data || !hora) {
       setErroAgendamento('Selecione a data e o horário desejados.');
@@ -141,6 +157,7 @@ function DetalheServicoConteudo() {
         },
         body: JSON.stringify({
           servicoId: servico.id,
+          barbeiroId: Number(barbeiroId),
           dataHora: dataHoraISO,
           observacao,
         }),
@@ -225,7 +242,6 @@ function DetalheServicoConteudo() {
             </div>
           </div>
 
-          {/* Bloco de Agendamento */}
           <div className={styles.agendamentoBox}>
             <h2 className={styles.agendamentoTitulo}>Agendar este serviço</h2>
 
@@ -241,11 +257,32 @@ function DetalheServicoConteudo() {
                 </Link>
                 .
               </p>
+            ) : barbeiros.length === 0 ? (
+              <p className={styles.agendamentoAviso}>
+                Nenhum barbeiro disponível no momento.
+              </p>
             ) : (
               <form onSubmit={handleAgendar} className={styles.formAgendamento}>
                 {erroAgendamento && (
                   <Mensagem texto={erroAgendamento} tipo="erro" />
                 )}
+
+                <div className={styles.campoGrupo}>
+                  <label htmlFor="barbeiro">Profissional (Barbeiro) *</label>
+                  <select
+                    id="barbeiro"
+                    value={barbeiroId}
+                    onChange={(e) => setBarbeiroId(e.target.value)}
+                    className={styles.input}
+                    required
+                  >
+                    {barbeiros.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
                 <div className={styles.camposLinha}>
                   <div className={styles.campoGrupo}>

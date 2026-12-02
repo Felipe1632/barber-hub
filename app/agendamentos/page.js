@@ -191,6 +191,12 @@ function AgendamentosConteudo() {
                     Data e Hora: {formatarDataHora(ag.dataHora)} ({ag.servico?.duracaoMin} min)
                   </p>
 
+                  {ag.barbeiro && (
+                    <p style={{ margin: '4px 0', color: '#4b5563', fontSize: '0.9rem' }}>
+                        <strong>Barbeiro:</strong> {ag.barbeiro.nome}
+                    </p>
+                    )}
+
                   {isBarbeiro && ag.usuario && (
                     <p style={{ margin: '4px 0', color: '#4b5563', fontSize: '0.9rem' }}>
                       <strong>Cliente:</strong> {ag.usuario.nome} ({ag.usuario.email})
