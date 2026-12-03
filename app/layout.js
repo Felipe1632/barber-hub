@@ -17,7 +17,10 @@ export default function RootLayout({ children }) {
           crossOrigin="anonymous"
         />
       </head>
-      <body>{children}</body>
+      <body>
+        <Cabecalho />
+        {children}
+      </body>
     </html>
   );
 }

@@ -245,89 +245,98 @@ function DetalheServicoConteudo() {
           <div className="card bg-light border-0 rounded-3 p-4 my-4 shadow-sm">
             <h4 className="fw-bold mb-3">Agendar este serviço</h4>
 
+            {erroAgendamento && (
+              <Mensagem texto={erroAgendamento} tipo="erro" />
+            )}
+
             <form onSubmit={handleAgendar}>
-            <div className="row g-3">
-              {/* Profissional */}
-              <div className="col-md-4">
-                <label htmlFor="barbeiro" className="form-label fw-semibold">
-                  Profissional (Barbeiro) *
-                </label>
-                <select
-                  id="barbeiro"
-                  className="form-select"
-                  value={barbeiroId}
-                  onChange={(e) => setBarbeiroId(e.target.value)}
-                  required
-                >
-                  <option value="">Selecione...</option>
-                  {barbeiros.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <div className="row g-3">
+                {/* Profissional */}
+                <div className="col-md-4">
+                  <label htmlFor="barbeiro" className="form-label fw-semibold">
+                    Profissional (Barbeiro) *
+                  </label>
+                  <select
+                    id="barbeiro"
+                    className="form-select"
+                    value={barbeiroId}
+                    onChange={(e) => setBarbeiroId(e.target.value)}
+                    required
+                  >
+                    <option value="">Selecione...</option>
+                    {barbeiros.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              {/* Data */}
-              <div className="col-md-4">
-                <label htmlFor="data" className="form-label fw-semibold">
-                  Data *
-                </label>
-                <input
-                  id="data"
-                  type="date"
-                  className="form-control"
-                  value={data}
-                  onChange={(e) => setData(e.target.value)}
-                  required
-                />
-              </div>
+                {/* Data */}
+                <div className="col-md-4">
+                  <label htmlFor="data" className="form-label fw-semibold">
+                    Data *
+                  </label>
+                  <input
+                    id="data"
+                    type="date"
+                    min={hoje}
+                    className="form-control"
+                    value={data}
+                    onChange={(e) => setData(e.target.value)}
+                    required
+                  />
+                </div>
 
-              {/* Horário */}
-              <div className="col-md-4">
-                <label htmlFor="horario" className="form-label fw-semibold">
-                  Horário *
-                </label>
-                <select
-                  id="horario"
-                  className="form-select"
-                  value={horario}
-                  onChange={(e) => setHorario(e.target.value)}
-                  required
-                >
-                  {/* mantenha suas opções de horário aqui */}
-                  <option value="09:00">09:00</option>
-                </select>
-              </div>
+                {/* Horário */}
+                <div className="col-md-4">
+                  <label htmlFor="hora" className="form-label fw-semibold">
+                    Horário *
+                  </label>
+                  <select
+                    id="hora"
+                    className="form-select"
+                    value={hora}
+                    onChange={(e) => setHora(e.target.value)}
+                    required
+                  >
+                    {HORARIOS_DISPONIVEIS.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              {/* Observação */}
-              <div className="col-12">
-                <label htmlFor="observacao" className="form-label fw-semibold">
-                  Observação (opcional)
-                </label>
-                <input
-                  id="observacao"
-                  type="text"
-                  className="form-control"
-                  placeholder="Ex: Degradê na zero, aparar barba..."
-                  value={observacao}
-                  onChange={(e) => setObservacao(e.target.value)}
-                />
-              </div>
+                {/* Observação */}
+                <div className="col-12">
+                  <label htmlFor="observacao" className="form-label fw-semibold">
+                    Observação (opcional)
+                  </label>
+                  <input
+                    id="observacao"
+                    type="text"
+                    className="form-control"
+                    placeholder="Ex: Degradê na zero, aparar barba..."
+                    value={observacao}
+                    onChange={(e) => setObservacao(e.target.value)}
+                  />
+                </div>
 
-              {/* Botão Confirmar */}
-              <div className="col-12 mt-3">
-                <button
-                  type="submit"
-                  className="btn fw-semibold text-white px-4 py-2"
-                  style={{ backgroundColor: '#c97b1e' }}
-                >
-                  Confirmar Agendamento
-                </button>
+                {/* Botão Confirmar */}
+                <div className="col-12 mt-3">
+                  <button
+                    type="submit"
+                    disabled={agendando}
+                    className="btn fw-semibold text-white px-4 py-2"
+                    style={{ backgroundColor: '#c97b1e' }}
+                  >
+                    {agendando ? 'Agendando...' : 'Confirmar Agendamento'}
+                  </button>
+                </div>
               </div>
-            </div>
-          </form>
-        </div>
+            </form>
+          </div>
 
           <div className={styles.acoes}>
             <Link href="/" className={styles.btnVoltar}>
