@@ -11,7 +11,7 @@ export default function RootLayout({ children }) {
     <html lang="pt-BR">
       <body>
         <Cabecalho />
-        {children}
+        <main>{children}</main>
       </body>
     </html>
   );
